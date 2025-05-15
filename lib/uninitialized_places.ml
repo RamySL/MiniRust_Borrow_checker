@@ -1,6 +1,6 @@
 (* Once you are done writing the code, remove this directive,
-   whose purpose is to disable several warnings. *)
-[@@@warning "-26-27-33"]
+   whose purpose is to disable several warnings. [@@@warning "-26-27-33"]*)
+
 
 (* You should read and understand active_borrows.ml *fully*, before filling the holes
   in this file. The analysis in this file follows the same structure. *)
@@ -59,7 +59,10 @@ let go prog mir : analysis_results =
 
   (* Effect of using (copying or moving) a place [pl] on the abstract state [state]. *)
   let move_or_copy pl state =
-    state (* TODO : This code is incorrect. Replace with correct code. *)
+    if typ_is_copy prog (typ_of_place prog mir pl) then 
+      state
+    else
+      deinitialize pl state  
   in
 
   (* These modules are parameters of the [Fix.DataFlow.ForIntSegment] functor below. *)
@@ -77,10 +80,28 @@ let go prog mir : analysis_results =
       similar data flow analysis. *)
 
     let foreach_root go =
-      () (* TODO *)
+      (* when we start, in our Mir context all places are uninitialized*)
+      let init = Hashtbl.fold (fun local _ acc -> initialize (PlLocal local) acc) mir.mlocals all_places in
+      go mir.mentry init
 
     let foreach_successor lbl state go =
-        () (* TODO *)
+
+      match fst mir.minstrs.(lbl) with
+      | Iassign (pl, rv, next) -> 
+          let state' = ( 
+            match rv with 
+              | RVplace p -> move_or_copy p state
+              | _ -> state
+          ) in
+          go next (initialize pl state')
+      | Ideinit (l, next) -> go next (deinitialize (PlLocal l) state)
+      | Igoto next -> go next state
+      | Iif (_, next1, next2) ->
+          (* [Iif] instructions do not modify the abstract state, but propagate to two accessors. *)
+          go next1 state;
+          go next2 state
+      | Ireturn -> ()
+      | Icall (_, _, pl, next) -> go next (initialize pl state)
   end in
   let module Fix = Fix.DataFlow.ForIntSegment (Instrs) (Prop) (Graph) in
   fun i -> Option.value (Fix.solution i) ~default:PlaceSet.empty

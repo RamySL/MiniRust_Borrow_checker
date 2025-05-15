@@ -15,8 +15,11 @@ let get_bor_info prog mir bor =
 
 module BSet = Set.Make (Int)
 
-type analysis_results = label -> BSet.t
 
+type analysis_results = label -> BSet.t
+(*
+Dans la suite state est l'ensemble des borrow actifs
+*)
 let go prog lft_sets mir : analysis_results =
   (* The dataflow analysis is computed using the Fix library.
     It requires us to provide: *)
@@ -56,13 +59,23 @@ let go prog lft_sets mir : analysis_results =
           whose lifetime is dead at [next]. We filter them out here. *)
         go next
           (BSet.filter
-             (fun bor -> PpSet.mem (PpLocal next) (lft_sets (get_bor_info prog mir bor).blft))
+             (fun bor ->
+               PpSet.mem (PpLocal next) (lft_sets (get_bor_info prog mir bor).blft))
              state)
       in
 
+      (*
+      Le assign permet de traiter par exemple: 
+      let mut x = (1, 2);
+      let r = &x.0;  // Borrow of a subplace of x
+      x = (3, 4);    // Assignment to x (the parent place)
+      println!("{}", *r);  // ici y'aura une erreur parceque on avait desactiver tous les borrowdes sous places dans la ligne d'avant
+      *)
       let assign pl state =
         (* When writing to a place, we de-activate any borrows of any of its sub-place. *)
-        BSet.filter (fun bor -> not (is_subplace (get_bor_info prog mir bor).bplace pl)) state
+        BSet.filter
+          (fun bor -> not (is_subplace (get_bor_info prog mir bor).bplace pl))
+          state
       in
 
       match fst mir.minstrs.(lbl) with

@@ -1,1 +1,3 @@
 *.Identifier
+_opam
+_build

@@ -1,0 +1,1 @@
+- Premier todo de uninitialized_places ligne 61, si on est copy alors l'emplacement sur lequel on fait la copy rest init sinon si on move alors l'emplacement doit devenir non init

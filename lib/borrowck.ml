@@ -8,7 +8,6 @@ open Active_borrows
 
 (* This function computes the set of alive lifetimes at every program point. *)
 let compute_lft_sets prog mir : lifetime -> PpSet.t =
-
   (* The [outlives] variable contains all the outlives relations between the
     lifetime variables of the function. *)
   let outlives = ref LMap.empty in
@@ -121,8 +120,7 @@ let borrowck prog mir =
       (* TODO: check that we never write to shared borrows, and that we never create mutable borrows
         below shared borrows. Function [place_mut] can be used to determine if a place is mutable, i.e., if it
         does not dereference a shared borrow. *)
-      ()
-    )
+      ())
     mir.minstrs;
 
   let lft_sets = compute_lft_sets prog mir in
@@ -209,6 +207,5 @@ let borrowck prog mir =
       | Iassign (_, RVborrow (mut, pl), _) ->
           if conflicting_borrow (mut = Mut) pl then
             Error.error loc "There is a borrow conflicting this borrow."
-      | _ -> () (* TODO: complete the other cases*)
-    )
+      | _ -> () (* TODO: complete the other cases*))
     mir.minstrs
