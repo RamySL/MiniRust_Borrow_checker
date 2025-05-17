@@ -62,7 +62,8 @@ let go prog mir : analysis_results =
     if typ_is_copy prog (typ_of_place prog mir pl) then 
       state
     else
-      deinitialize pl state  
+      deinitialize pl state   
+
   in
 
   (* These modules are parameters of the [Fix.DataFlow.ForIntSegment] functor below. *)
@@ -85,7 +86,6 @@ let go prog mir : analysis_results =
       go mir.mentry init
 
     let foreach_successor lbl state go =
-
       match fst mir.minstrs.(lbl) with
       | Iassign (pl, rv, next) -> 
           let state' = ( 
@@ -101,7 +101,15 @@ let go prog mir : analysis_results =
           go next1 state;
           go next2 state
       | Ireturn -> ()
-      | Icall (_, _, pl, next) -> go next (initialize pl state)
+      | Icall (_, p_l, pl, next) ->
+        (* Each arg that isnt copy should move ie deactivated *)
+        let state' = List.fold_left 
+            (fun acc p -> 
+              move_or_copy p acc
+            ) state p_l 
+        in
+        go next (initialize pl state')
+        
   end in
   let module Fix = Fix.DataFlow.ForIntSegment (Instrs) (Prop) (Graph) in
   fun i -> Option.value (Fix.solution i) ~default:PlaceSet.empty

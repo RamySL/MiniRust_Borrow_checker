@@ -120,7 +120,24 @@ let borrowck prog mir =
       (* TODO: check that we never write to shared borrows, and that we never create mutable borrows
         below shared borrows. Function [place_mut] can be used to determine if a place is mutable, i.e., if it
         does not dereference a shared borrow. *)
-      ())
+
+        match instr with
+          | Iassign (_, RVborrow (mut, pl), _) ->
+              if mut = Mut && (place_mut prog mir pl) != Mut then
+                Error.error loc "Cannot create a mutable borrow of a place behind a shared borrow."
+    
+          | Iassign (pl, _, _) -> 
+            (* Check if we're writing to a place that dereferences a shared borrow *)
+            if contains_deref_borrow pl && (place_mut prog mir pl) != Mut then 
+              Error.error loc "Cannot write to a place behind a shared borrow. The place must be mutable."
+
+          | Icall (_, _, pl, _) ->
+              if (place_mut prog mir pl) != Mut then
+                Error.error loc "Cannot write to a place behind a shared borrow through function call."
+
+          | Ideinit _ | Igoto _ | Iif _ |Ireturn-> ()
+
+    )
     mir.minstrs;
 
   let lft_sets = compute_lft_sets prog mir in
