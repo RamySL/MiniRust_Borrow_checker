@@ -81,9 +81,21 @@ let go prog mir : analysis_results =
       similar data flow analysis. *)
 
     let foreach_root go =
-      (* when we start, in our Mir context all places are uninitialized*)
-      let init = Hashtbl.fold (fun local _ acc -> initialize (PlLocal local) acc) mir.mlocals all_places in
-      go mir.mentry init
+      let initial_state = all_places in
+      
+      (* we remove function parameters from the uninitialized set. they are initialized by definition *)
+      let initial_state = 
+        Hashtbl.fold 
+          (fun local _ state ->
+            match local with
+            | Lparam _ -> initialize (PlLocal local) state  
+            | _ -> state)                                  
+          mir.mlocals 
+          initial_state
+      in
+  
+  (* Begin the analysis at the entry point with this initial state *)
+  go mir.mentry initial_state
 
     let foreach_successor lbl state go =
       match fst mir.minstrs.(lbl) with
