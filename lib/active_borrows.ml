@@ -15,8 +15,8 @@ let get_bor_info prog mir bor =
 
 module BSet = Set.Make (Int)
 
-
 type analysis_results = label -> BSet.t
+
 (*
 Dans la suite state est l'ensemble des borrow actifs
 *)

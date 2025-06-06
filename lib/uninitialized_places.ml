@@ -1,7 +1,6 @@
 (* Once you are done writing the code, remove this directive,
    whose purpose is to disable several warnings. [@@@warning "-26-27-33"]*)
 
-
 (* You should read and understand active_borrows.ml *fully*, before filling the holes
   in this file. The analysis in this file follows the same structure. *)
 
@@ -59,11 +58,7 @@ let go prog mir : analysis_results =
 
   (* Effect of using (copying or moving) a place [pl] on the abstract state [state]. *)
   let move_or_copy pl state =
-    if typ_is_copy prog (typ_of_place prog mir pl) then 
-      state
-    else
-      deinitialize pl state   
-
+    if typ_is_copy prog (typ_of_place prog mir pl) then state else deinitialize pl state
   in
 
   (* These modules are parameters of the [Fix.DataFlow.ForIntSegment] functor below. *)
@@ -82,29 +77,22 @@ let go prog mir : analysis_results =
 
     let foreach_root go =
       let initial_state = all_places in
-      
+
       (* we remove function parameters from the uninitialized set. they are initialized by definition *)
-      let initial_state = 
-        Hashtbl.fold 
+      let initial_state =
+        Hashtbl.fold
           (fun local _ state ->
-            match local with
-            | Lparam _ -> initialize (PlLocal local) state  
-            | _ -> state)                                  
-          mir.mlocals 
-          initial_state
+            match local with Lparam _ -> initialize (PlLocal local) state | _ -> state)
+          mir.mlocals initial_state
       in
-  
-  (* Begin the analysis at the entry point with this initial state *)
-  go mir.mentry initial_state
+
+      (* Begin the analysis at the entry point with this initial state *)
+      go mir.mentry initial_state
 
     let foreach_successor lbl state go =
       match fst mir.minstrs.(lbl) with
-      | Iassign (pl, rv, next) -> 
-          let state' = ( 
-            match rv with 
-              | RVplace p -> move_or_copy p state
-              | _ -> state
-          ) in
+      | Iassign (pl, rv, next) ->
+          let state' = match rv with RVplace p -> move_or_copy p state | _ -> state in
           go next (initialize pl state')
       | Ideinit (l, next) -> go next (deinitialize (PlLocal l) state)
       | Igoto next -> go next state
@@ -114,14 +102,9 @@ let go prog mir : analysis_results =
           go next2 state
       | Ireturn -> ()
       | Icall (_, p_l, pl, next) ->
-        (* Each arg that isnt copy should move ie deactivated *)
-        let state' = List.fold_left 
-            (fun acc p -> 
-              move_or_copy p acc
-            ) state p_l 
-        in
-        go next (initialize pl state')
-        
+          (* Each arg that isnt copy should move ie deactivated *)
+          let state' = List.fold_left (fun acc p -> move_or_copy p acc) state p_l in
+          go next (initialize pl state')
   end in
   let module Fix = Fix.DataFlow.ForIntSegment (Instrs) (Prop) (Graph) in
   fun i -> Option.value (Fix.solution i) ~default:PlaceSet.empty
