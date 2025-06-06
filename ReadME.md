@@ -3,7 +3,7 @@
 
 ## Introduction
 
-Ce rapport détaille mon implémentation des `todo` pour le fichier central  dans le vérificateur d'emprunt (borrow checker) pour MiniRust. Le borrow checker est un composant fondamental qui garantit la sécurité mémoire sans nécessiter de garbage collector, en détectant à la compilation les erreurs qui pourraient causer des problèmes à l'exécution.
+Ce rapport détaille mon implémentation des `todo` pour le fichier central  dans le vérificateur d'emprunt (borrowck.ml) pour MiniRust. Le borrow checker est un composant fondamental qui garantit la sécurité mémoire sans nécessiter de garbage collector, en détectant à la compilation les erreurs qui pourraient causer des problèmes à l'exécution.
 
 ## 1. Génération des contraintes d'outlives
 
@@ -78,30 +78,8 @@ Pour cette vérification :
 
 Cette vérification est essentielle pour garantir que les prototypes de fonction exposent correctement les contraintes nécessaires à leur utilisation sûre.
 
-## 5. Vérification des conflits d'emprunts
-
-### Objectif
-Détecter les conflits potentiels entre les opérations et les emprunts actifs.
-
-### Réalisation
-J'ai implémenté cette vérification à travers plusieurs fonctions :
-
-- **conflicting_borrow** : Détermine si une opération sur une place entre en conflit avec un emprunt actif.
-
-- **check_use** : Vérifie si l'utilisation d'une place peut créer un conflit, particulièrement pour les types non copiables.
-
-Ces fonctions sont appliquées aux différentes instructions du programme :
-- Pour les assignations de place (**RVplace**)
-- Pour les opérations unaires et binaires
-- Pour la création de structures
-- Pour la création d'emprunts
-- Pour les appels de fonction
-- Pour les conditions et les retours
-
-Cette vérification complète assure qu'aucune opération n'entre en conflit avec les emprunts actifs, prévenant ainsi les conditions de course et autres problèmes de concurrence.
-
 ## Conclusion et défis
 
-Ce projet m'a permis de mieux comprendre le concept qui me semblait obscur, qui est les lifetime. Maintenant je peux écrire du code rust en sachant précisément ce que je suis en train de faire, au lieu d'écrire n'importe quoi après avoir essayé juste de corriger en suivant les instructions du compilateur.
+Ce projet m'a permis de mieux comprendre le concept qui me semblait obscur, qui est les lifetime. Maintenant je peux écrire du code rust en sachant précisément ce que je suis en train de faire, au lieu d'écrire n'importe quoi puis de compiler et essayer juste de corriger en suivant les instructions du compilateur.
 Le plus grand défi pour moi dans ce projet, c'était la quantité de code fourni qu'on doit lire et comprendre, et aussi presque mémoriser.
 
